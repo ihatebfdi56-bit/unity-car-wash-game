@@ -56,5 +56,5 @@ Material:
     - _BrushColor: {r: 0.19999996, g: 0.9, b: 1, a: 1}
     - _BrushPos: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _Tint: {r: 0.061338473, g: 0.083856076, b: 0.061338473, a: 1}
+    - _Tint: {r: 0.27471685, g: 0.3205996, b: 0.27471685, a: 1}
   m_BuildTextureStacks: []
