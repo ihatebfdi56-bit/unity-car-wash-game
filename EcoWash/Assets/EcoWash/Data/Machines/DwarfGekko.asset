@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2db7326c5811b46c7a0505080f64bfd8, type: 3}
+  m_Name: DwarfGekko
+  m_EditorClassIdentifier: 
+  machineId: dwarf-gekko
+  displayName: Dwarf Gekko
+  designation: Compact maintenance drone
+  recoveredFrom: Retired inspection unit
+  briefing: Brush off the dust that has collected around its sensors and articulated
+    arms.
+  modelPrefab: {fileID: 4688891505792901375, guid: 2f9c54d7404fa475580738886e29829b, type: 3}
+  modelEuler: {x: 0, y: 0, z: 0}
+  useModelMaterials: 1
+  maskResolution: 512
+  grime: 3
+  grimeThickness: 1
+  basePay: 850
+  toolScale: 0.24
+  recommendedTool: {fileID: 11400000, guid: e5b453f883e654f1ba9aaa06559ae1f3, type: 2}

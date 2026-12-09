@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2db7326c5811b46c7a0505080f64bfd8, type: 3}
+  m_Name: MetalGearRex
+  m_EditorClassIdentifier: 
+  machineId: metal-gear-rex
+  displayName: Metal Gear REX
+  designation: Heavy bipedal mech
+  recoveredFrom: Coastal storage hangar
+  briefing: Salt air has corroded the armour panels. Treat the rust around the joints
+    and vents before returning the mech to storage.
+  modelPrefab: {fileID: 53708868976469925, guid: d3abbaab28b8b490bb436b1439a3822b, type: 3}
+  modelEuler: {x: 0, y: 0, z: 0}
+  useModelMaterials: 1
+  maskResolution: 1024
+  grime: 0
+  grimeThickness: 1
+  basePay: 4300
+  toolScale: 1
+  recommendedTool: {fileID: 11400000, guid: 02e87f928925445948af96a39c545282, type: 2}

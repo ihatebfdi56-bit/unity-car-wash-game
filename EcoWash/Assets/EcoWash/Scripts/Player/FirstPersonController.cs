@@ -40,6 +40,7 @@ namespace EcoWash
         void Awake()
         {
             _cc = GetComponent<CharacterController>();
+            gameObject.layer = LayerMask.NameToLayer("Player");
         }
 
         public void Teleport(Vector3 feet, float yaw)

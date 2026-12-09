@@ -219,6 +219,11 @@ namespace EcoWash.EditorTools
             var db = LoadOrCreate(Root + "/Data/GameDatabase.asset", () => ScriptableObject.CreateInstance<GameDatabase>());
             db.tools = new List<ToolDefinition> { pw, foam, rust, cutter, air };
             db.machines = new List<MachineDefinition> { skit, str, jug, col };
+            foreach (var file in new[] { "DwarfGekko", "Gekko", "MetalGearRex", "MetalGearExcelsus" })
+            {
+                var machine = AssetDatabase.LoadAssetAtPath<MachineDefinition>($"{Root}/Data/Machines/{file}.asset");
+                if (machine != null) db.machines.Add(machine);
+            }
             db.upgrades = new List<UpgradeDefinition>();
             foreach (var guid in AssetDatabase.FindAssets("t:UpgradeDefinition", new[] { Root + "/Data/Upgrades" }))
                 db.upgrades.Add(AssetDatabase.LoadAssetAtPath<UpgradeDefinition>(AssetDatabase.GUIDToAssetPath(guid)));

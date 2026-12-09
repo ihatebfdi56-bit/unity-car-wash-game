@@ -34,8 +34,9 @@ namespace EcoWash
         bool[] _valid;       // texel maps to the surface (covered or seam padding)
         byte[] _maskBytes;
         Texture2D _mask;
-        Material _material;
-        bool _texDirty;
+        Material _fallbackMaterial;
+        MaterialPropertyBlock _materialProperties;
+        bool _texDirty, _materialDirty;
         float _initialTotal, _remaining;
 
         // uniform grid over texel positions for fast brush queries
@@ -45,6 +46,7 @@ namespace EcoWash
         int[] _cellStart, _cellItems;
 
         static readonly int GrimeMaskId = Shader.PropertyToID("_GrimeMask");
+        static readonly int UseModelMaterialsId = Shader.PropertyToID("_UseModelMaterials");
         static readonly int GrimeTexId = Shader.PropertyToID("_GrimeTex");
         static readonly int GrimeScaleId = Shader.PropertyToID("_GrimeScale");
         static readonly int GrimeSmoothId = Shader.PropertyToID("_GrimeSmoothness");
@@ -57,7 +59,8 @@ namespace EcoWash
         static readonly int ScanId = Shader.PropertyToID("_Scan");
 
         // ------------------------------------------------------------------ setup
-        public void Init(GrimeType grime, int resolution, float thickness, float brushCellSize, int seed)
+        public void Init(GrimeType grime, int resolution, float thickness, float brushCellSize, int seed,
+                         bool useModelMaterials = false)
         {
             Grime = grime;
             _res = Mathf.Clamp(Mathf.NextPowerOfTwo(resolution), 64, 1024);
@@ -70,12 +73,12 @@ namespace EcoWash
             if (GetComponent<MeshCollider>() == null)
                 gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
 
-            Rasterise(mesh);
+            Rasterise(mesh, useModelMaterials ? mesh.uv2 : mesh.uv);
             DilateSeams(2);
             HiddenTexels = CullUnreachable(mesh);
             SeedGrime(thickness, seed);
             BuildGrid(Mathf.Max(0.05f, brushCellSize));
-            CreateMaterial(mesh);
+            CreateGrimeMask(mesh, useModelMaterials);
         }
 
         /// <summary>How many surface texels were found to be buried inside other parts.</summary>
@@ -133,7 +136,7 @@ namespace EcoWash
             return hidden;
         }
 
-        void Rasterise(Mesh mesh)
+        void Rasterise(Mesh mesh, Vector2[] uvs)
         {
             int n = _res * _res;
             _pos = new Vector3[n];
@@ -144,11 +147,10 @@ namespace EcoWash
 
             var verts = mesh.vertices;
             var norms = mesh.normals;
-            var uvs = mesh.uv;
             var tris = mesh.triangles;
             if (uvs == null || uvs.Length != verts.Length)
             {
-                Debug.LogError($"[EcoWash] {name} has no UV0 - grime cannot be painted.");
+                Debug.LogError($"[EcoWash] {name} has no UVs for its grime mask.");
                 return;
             }
 
@@ -298,7 +300,7 @@ namespace EcoWash
             return (z * _dims.y + y) * _dims.x + x;
         }
 
-        void CreateMaterial(Mesh mesh)
+        void CreateGrimeMask(Mesh mesh, bool useModelMaterials)
         {
             _maskBytes = new byte[_res * _res];
             for (int i = 0; i < _maskBytes.Length; i++)
@@ -312,19 +314,26 @@ namespace EcoWash
             _mask.LoadRawTextureData(_maskBytes);
             _mask.Apply(false);
 
-            var template = Resources.Load<Material>("EcoWash/MachineGrime");
-            _material = template != null ? new Material(template) : new Material(Shader.Find("EcoWash/MachineGrime"));
-            _material.name = name + "_Paint";
-            _material.SetTexture(GrimeMaskId, _mask);
-            _material.SetTexture(GrimeTexId, GrimeTextureFactory.Get(Grime));
+            if (!useModelMaterials)
+            {
+                var material = Resources.Load<Material>("EcoWash/MachineGrime");
+                if (material == null)
+                    material = _fallbackMaterial = new Material(Shader.Find("EcoWash/MachineGrime"));
+                var mats = new Material[Mathf.Max(1, mesh.subMeshCount)];
+                for (int i = 0; i < mats.Length; i++) mats[i] = material;
+                Renderer.sharedMaterials = mats;
+            }
+
+            _materialProperties = new MaterialPropertyBlock();
+            _materialProperties.SetFloat(UseModelMaterialsId, useModelMaterials ? 1f : 0f);
+            _materialProperties.SetTexture(GrimeMaskId, _mask);
+            _materialProperties.SetTexture(GrimeTexId, GrimeTextureFactory.Get(Grime));
             float extent = Mathf.Max(mesh.bounds.size.x, Mathf.Max(mesh.bounds.size.y, mesh.bounds.size.z));
-            _material.SetFloat(GrimeScaleId, Mathf.Clamp(3.5f / extent, 0.12f, 3f));
+            _materialProperties.SetFloat(GrimeScaleId, Mathf.Clamp(3.5f / extent, 0.12f, 3f));
             GrimeInfo.SurfaceParams(Grime, out float smooth, out float edge);
-            _material.SetFloat(GrimeSmoothId, smooth);
-            _material.SetFloat(EdgeId, edge);
-            var mats = new Material[Mathf.Max(1, mesh.subMeshCount)];
-            for (int i = 0; i < mats.Length; i++) mats[i] = _material;
-            Renderer.sharedMaterials = mats;
+            _materialProperties.SetFloat(GrimeSmoothId, smooth);
+            _materialProperties.SetFloat(EdgeId, edge);
+            Renderer.SetPropertyBlock(_materialProperties);
         }
 
         /// <summary>Distance from a world point to the nearest surface texel (capped at maxDist).</summary>
@@ -533,25 +542,35 @@ namespace EcoWash
         /// <summary>Makes the remaining grime glow briefly so the last patches are easy to find.</summary>
         public void SetScan(float amount)
         {
-            if (_material != null) _material.SetFloat(ScanId, Mathf.Clamp01(amount));
+            if (_materialProperties == null) return;
+            _materialProperties.SetFloat(ScanId, Mathf.Clamp01(amount));
+            _materialDirty = true;
         }
 
         public void SetBrush(Vector3 worldPos, float worldRadius, Color color, bool visible)
         {
-            if (_material == null) return;
-            _material.SetVector(BrushPosId, transform.InverseTransformPoint(worldPos));
-            _material.SetFloat(BrushRadiusId, worldRadius / Mathf.Max(1e-4f, transform.lossyScale.x));
-            _material.SetColor(BrushColorId, color);
-            _material.SetFloat(BrushOnId, visible ? 1f : 0f);
+            if (_materialProperties == null) return;
+            _materialProperties.SetVector(BrushPosId, transform.InverseTransformPoint(worldPos));
+            _materialProperties.SetFloat(BrushRadiusId, worldRadius / Mathf.Max(1e-4f, transform.lossyScale.x));
+            _materialProperties.SetColor(BrushColorId, color);
+            _materialProperties.SetFloat(BrushOnId, visible ? 1f : 0f);
+            _materialDirty = true;
         }
 
         public void SetWetness(float w)
         {
-            if (_material != null) _material.SetFloat(WetnessId, Mathf.Clamp01(w));
+            if (_materialProperties == null) return;
+            _materialProperties.SetFloat(WetnessId, Mathf.Clamp01(w));
+            _materialDirty = true;
         }
 
         void LateUpdate()
         {
+            if (_materialDirty)
+            {
+                Renderer.SetPropertyBlock(_materialProperties);
+                _materialDirty = false;
+            }
             if (!_texDirty) return;
             _texDirty = false;
             _mask.LoadRawTextureData(_maskBytes);
@@ -561,7 +580,7 @@ namespace EcoWash
         void OnDestroy()
         {
             if (_mask != null) Destroy(_mask);
-            if (_material != null) Destroy(_material);
+            if (_fallbackMaterial != null) Destroy(_fallbackMaterial);
         }
 
         // ------------------------------------------------------------------ noise

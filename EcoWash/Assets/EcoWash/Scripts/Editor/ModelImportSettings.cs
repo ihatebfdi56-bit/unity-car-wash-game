@@ -3,10 +3,10 @@ using UnityEditor;
 namespace EcoWash.EditorTools
 {
     /// <summary>
-    /// Import rules for the Blender-generated FBX files:
+    /// Import rules for machine and hangar FBX files:
     ///  * machines stay CPU-readable (GrimeSurface rasterises their UVs at runtime)
     ///  * normals are recalculated with a hard-edge angle so bevels read crisply
-    ///  * no imported materials/animations - shaders are assigned in code
+    ///  * imported mechs keep their material slots and normals for textured prefabs
     /// </summary>
     public class ModelImportSettings : AssetPostprocessor
     {
@@ -15,11 +15,12 @@ namespace EcoWash.EditorTools
             if (!assetPath.StartsWith("Assets/EcoWash/Models/")) return;
             var mi = (ModelImporter)assetImporter;
             bool machine = assetPath.Contains("/Machines/");
+            bool textured = assetPath.Contains("/Machines/Imported/");
             mi.isReadable = machine;
-            mi.importNormals = ModelImporterNormals.Calculate;
+            mi.importNormals = textured ? ModelImporterNormals.Import : ModelImporterNormals.Calculate;
             mi.normalSmoothingAngle = 40f;
-            mi.importTangents = ModelImporterTangents.None;
-            mi.materialImportMode = ModelImporterMaterialImportMode.None;
+            mi.importTangents = textured ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None;
+            mi.materialImportMode = textured ? ModelImporterMaterialImportMode.ImportStandard : ModelImporterMaterialImportMode.None;
             mi.importAnimation = false;
             mi.animationType = ModelImporterAnimationType.None;
             mi.importCameras = false;

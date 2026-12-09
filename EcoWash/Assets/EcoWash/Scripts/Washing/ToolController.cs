@@ -27,6 +27,12 @@ namespace EcoWash
         JobSession _session;
         GrimeSurface _surface;
         float _wetness, _scan;
+        int _sprayLayers;
+
+        void Awake()
+        {
+            _sprayLayers = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Player");
+        }
 
         public void Begin(GameDatabase db, PlayerProfile profile, JobSession session, GrimeSurface surface)
         {
@@ -84,8 +90,9 @@ namespace EcoWash
             float s = m.toolScale;
             float radius = Current.radius * s;
             CurrentReach = Current.Reach(s);
-            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            bool hitMachine = Physics.Raycast(ray, out RaycastHit hit, 200f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+            // Start at the eye so a panel before the camera's near plane can still be hit.
+            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+            bool hitMachine = Physics.Raycast(ray, out RaycastHit hit, 200f, _sprayLayers, QueryTriggerInteraction.Ignore) &&
                               hit.collider.GetComponentInParent<GrimeSurface>() == _surface;
             Aim = !hitMachine ? AimState.Nothing : hit.distance <= CurrentReach ? AimState.InReach : AimState.OutOfReach;
             bool showRing = hitMachine && hit.distance <= CurrentReach * 1.6f;
@@ -112,6 +119,10 @@ namespace EcoWash
                 }
 
                 Vector3 nozzle = viewModel != null ? viewModel.Nozzle.position : cam.transform.TransformPoint(new Vector3(0.3f, -0.3f, 0.8f));
+                // At close range the held nozzle can extend into the panel. Emit in front of it.
+                if (Aim == AimState.InReach &&
+                    Physics.Linecast(ray.origin, nozzle, out RaycastHit nozzleHit, _sprayLayers, QueryTriggerInteraction.Ignore))
+                    nozzle = nozzleHit.point + nozzleHit.normal * (0.03f * effects.scale);
                 Vector3 target = Aim == AimState.InReach ? hit.point : ray.GetPoint(Mathf.Min(CurrentReach, hitMachine ? hit.distance : CurrentReach));
                 effects.Spray(nozzle, target, Aim == AimState.InReach ? hit.normal : -ray.direction, Aim == AimState.InReach,
                               Current.style, GrimeInfo.UiColor(_surface.Grime), dt);

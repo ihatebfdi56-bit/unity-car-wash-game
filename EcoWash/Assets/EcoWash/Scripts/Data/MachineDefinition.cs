@@ -17,6 +17,8 @@ namespace EcoWash
         [Header("Model")]
         public GameObject modelPrefab;
         public Vector3 modelEuler = Vector3.zero;
+        [Tooltip("Keep the prefab's MachineGrime materials and use the second UV channel for the grime mask.")]
+        public bool useModelMaterials;
         [Tooltip("Resolution of the grime mask painted on the machine.")]
         public int maskResolution = 512;
 

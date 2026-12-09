@@ -124,14 +124,13 @@ namespace EcoWash
             Surface = mf.gameObject.AddComponent<GrimeSurface>();
             float maxRadius = 0f;
             foreach (var t in database.tools) maxRadius = Mathf.Max(maxRadius, t.radius);
-            Surface.Init(m.grime, m.maskResolution, thickness, maxRadius * m.toolScale, seed);
+            Surface.Init(m.grime, m.maskResolution, thickness, maxRadius * m.toolScale, seed, m.useModelMaterials);
 
             // stand it on the bay floor, centred
             var b = Surface.Renderer.bounds;
             Vector3 offset = bayAnchor.position - new Vector3(b.center.x, b.min.y, b.center.z);
             _machine.transform.position += offset;
             Physics.SyncTransforms();
-            _scaffold = ScaffoldBuilder.Build(Surface, scaffoldMaterial, bayAnchor);
             orbitCamera.Frame(Surface.Renderer.bounds, snap: State == GameState.Title);
         }
 
@@ -139,8 +138,17 @@ namespace EcoWash
         {
             foreach (var d in _drones) if (d != null) Destroy(d.gameObject);
             _drones.Clear();
-            if (_machine != null) Destroy(_machine);
-            if (_scaffold != null) Destroy(_scaffold.gameObject);
+            // Remove the old colliders before the next machine's reach and scaffold queries.
+            if (_machine != null)
+            {
+                _machine.SetActive(false);
+                Destroy(_machine);
+            }
+            if (_scaffold != null)
+            {
+                _scaffold.gameObject.SetActive(false);
+                Destroy(_scaffold.gameObject);
+            }
             _machine = null;
             _scaffold = null;
             Surface = null;
@@ -153,6 +161,7 @@ namespace EcoWash
             State = GameState.Washing;
             SetFirstPerson(false);
             SpawnMachine(m, thick, seed);
+            _scaffold = ScaffoldBuilder.Build(Surface, scaffoldMaterial, bayAnchor);
             // only grime you can actually reach from the floor or the scaffold counts toward progress
             float reach = 0f;
             foreach (var t in database.tools)

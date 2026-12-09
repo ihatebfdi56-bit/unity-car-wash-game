@@ -13,6 +13,7 @@ namespace EcoWash
         RectTransform _root;
         RectTransform _screen;          // current full screen (rebuilt per show)
         RectTransform _overlay;         // pause / how-to
+        ScrollRect _contractList;
 
         // HUD refs
         Text _hudTitle, _hudClean, _hudStats, _hudEco, _hudTool, _hudTip;
@@ -102,6 +103,7 @@ namespace EcoWash
         // ------------------------------------------------------------------ job board
         public void ShowJobBoard()
         {
+            float scrollPosition = _contractList != null ? Mathf.Clamp01(_contractList.verticalNormalizedPosition) : 1f;
             var s = NewScreen("JobBoard");
             TopBar(s, "CONTRACT BOARD");
             var db = _gm.database;
@@ -110,10 +112,36 @@ namespace EcoWash
             // contract list
             var list = UIKit.Panel(s, "Contracts", UIKit.PanelBg).rectTransform
                 .Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(24, 24), new Vector2(560, -96));
-            var listBody = UIKit.Rect("Body", list).Fill(14);
+            var heading = UIKit.Label(list, UIKit.Col("INCOMING MACHINES", UIKit.Accent), 18, UIKit.Text,
+                TextAnchor.MiddleLeft, FontStyle.Bold);
+            heading.rectTransform.Place(Vector2.up, Vector2.one, new Vector2(14, -42), new Vector2(-14, -14));
+
+            var viewport = UIKit.Rect("Contract Viewport", list)
+                .Place(Vector2.zero, Vector2.one, new Vector2(14, 14), new Vector2(-24, -50));
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var listBody = UIKit.Rect("Body", viewport);
+            listBody.pivot = Vector2.up;
+            listBody.Place(Vector2.up, Vector2.one, Vector2.zero, Vector2.zero);
             UIKit.VList(listBody, 10);
-            UIKit.Size(UIKit.Label(listBody, UIKit.Col("INCOMING MACHINES", UIKit.Accent), 18, UIKit.Text,
-                TextAnchor.MiddleLeft, FontStyle.Bold), 28, 28);
+            listBody.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var track = UIKit.Panel(list, "Scrollbar", UIKit.PanelBgLight, false).rectTransform
+                .Place(Vector2.right, Vector2.one, new Vector2(-18, 14), new Vector2(-10, -50));
+            var handle = UIKit.Panel(UIKit.Rect("Sliding Area", track).Fill(), "Handle", UIKit.AccentDim, false);
+            handle.rectTransform.Fill();
+            var scrollbar = track.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle.rectTransform;
+            scrollbar.targetGraphic = handle;
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+
+            _contractList = list.gameObject.AddComponent<ScrollRect>();
+            _contractList.viewport = viewport;
+            _contractList.content = listBody;
+            _contractList.horizontal = false;
+            _contractList.movementType = ScrollRect.MovementType.Clamped;
+            _contractList.verticalScrollbar = scrollbar;
+            _contractList.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            _contractList.scrollSensitivity = 35f;
             foreach (var m in db.machines)
             {
                 var rec = _gm.Profile.Record(m.machineId);
@@ -129,6 +157,8 @@ namespace EcoWash
                          $"{UIKit.Col("■ " + GrimeInfo.Label(m.grime), GrimeInfo.UiColor(m.grime))}     Base pay {UIKit.Col(UIKit.Credits(m.basePay), UIKit.Good)}\n" +
                          $"<size=15>{UIKit.Col($"Restored {rec.timesRestored}x  ·  best grade {rec.bestGrade}" + (rec.timesRestored > 0 ? "  ·  grime builds up on repeat contracts" : ""), UIKit.TextDim)}</size>";
             }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(listBody);
+            _contractList.verticalNormalizedPosition = scrollPosition;
 
             // detail + options
             var m0 = opts.machine;
