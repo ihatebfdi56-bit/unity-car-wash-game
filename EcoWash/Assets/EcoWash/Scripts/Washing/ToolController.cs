@@ -96,7 +96,7 @@ namespace EcoWash
             bool hitMachine = Physics.Raycast(ray, out RaycastHit hit, 200f, _sprayLayers, QueryTriggerInteraction.Ignore) &&
                               hit.collider.GetComponentInParent<GrimeSurface>() == _surface;
             Aim = !hitMachine ? AimState.Nothing : hit.distance <= CurrentReach ? AimState.InReach : AimState.OutOfReach;
-            bool showRing = hitMachine && hit.distance <= CurrentReach * 1.6f;
+            bool showRing = locked && hitMachine && hit.distance <= CurrentReach * 1.6f;
             _surface.SetBrush(hitMachine ? hit.point : Vector3.zero, radius,
                               Aim == AimState.InReach ? Current.uiColor : new Color(1f, 0.25f, 0.2f), showRing);
 

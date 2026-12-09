@@ -310,7 +310,7 @@ namespace EcoWash
             UIKit.Size(UIKit.Button(act, "PAUSE [ESC / P]", TogglePause, 16), 44, 44);
 
             // controls (bottom left)
-            var ctl = UIKit.Label(s, UIKit.Col("WASD move · Mouse look · Shift sprint · Space jump · W at a ladder to climb · LMB use tool · 1-5 / Wheel equip · Tab scan · F certify · Esc pause", UIKit.TextDim), 15, UIKit.Text);
+            var ctl = UIKit.Label(s, UIKit.Col("WASD move · Mouse look · Shift sprint · Space jump · W at a ladder to climb · LMB use tool · 1-5 / Wheel equip · Tab scan · F certify · Esc pause · Hold Alt / Option for cursor", UIKit.TextDim), 15, UIKit.Text);
             ctl.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(20, 14), new Vector2(470, 120));
             ctl.alignment = TextAnchor.LowerLeft;
 
@@ -377,10 +377,16 @@ namespace EcoWash
 
             var aim = _gm.tools.Aim;
             Color chCol = aim == AimState.InReach ? UIKit.Good : aim == AimState.OutOfReach ? UIKit.Bad : new Color(1f, 1f, 1f, 0.7f);
-            if (_crosshair != null) foreach (var img in _crosshair) img.color = chCol;
+            if (_crosshair != null)
+                foreach (var img in _crosshair)
+                {
+                    img.enabled = !_gm.MouseModeActive;
+                    img.color = chCol;
+                }
             string prompt = "";
             var fp = _gm.player;
-            if (Cursor.lockState != CursorLockMode.Locked && !OverlayOpen) prompt = "Click to take control";
+            if (_gm.MouseModeActive) prompt = "Release Alt / Option to resume";
+            else if (Cursor.lockState != CursorLockMode.Locked && !OverlayOpen) prompt = "Click to take control";
             else if (fp != null && fp.Climbing) prompt = "W / S climb · Space let go";
             else if (fp != null && fp.NearLadder) prompt = "Face the ladder and hold W to climb";
             else if (aim == AimState.OutOfReach) prompt = UIKit.Col($"Too far - {cur?.displayName} reaches {_gm.tools.CurrentReach:0.#} m. Get closer or climb the scaffold.", UIKit.Bad);
@@ -566,7 +572,7 @@ namespace EcoWash
                 "<b>Controls</b>  You're on foot. WASD to walk, mouse to look, Shift to sprint, Space to jump. " +
                 "Hold LMB to use the equipped tool on whatever is under the crosshair - each tool has a limited reach " +
                 "(the crosshair turns green when you're close enough). 1-5 or the mouse wheel equips a different tool. " +
-                "Tab scans for leftover grime. F certifies. Esc pauses.\n\n" +
+                "Hold Alt / Option to move the cursor and click HUD buttons. Tab scans for leftover grime. F certifies. Esc pauses.\n\n" +
                 "<b>Scaffolding</b>  The bay crew erects scaffolding around every machine. Ladders sit in the yellow hatches: " +
                 "face the ladder and hold W to climb, Space to let go. Work your way up to reach the high armour.\n\n" +
                 "<b>Pick the right tool</b>  Each contamination has a tool that removes it best (shown by stars):\n" +

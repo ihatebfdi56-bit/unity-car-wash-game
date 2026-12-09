@@ -19,6 +19,7 @@ restoring it while using as little fresh water, energy and harsh chemistry as yo
 | Hold LMB | Use the equipped tool on whatever is under the crosshair |
 | 1-5 or mouse wheel | Equip a different tool |
 | Tab | Scan: leftover grime glows for a couple of seconds |
+| Hold Alt / Option | Show the cursor and click HUD buttons |
 | F | Certify & release (once you reach the clean target) |
 | Esc / P | Pause (click the game view to recapture the mouse) |
 

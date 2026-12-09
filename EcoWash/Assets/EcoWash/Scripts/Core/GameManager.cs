@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace EcoWash
 {
     public enum GameState { Title, JobBoard, Washing, Results, Shop, Community }
 
     /// <summary>Owns the career loop: job board -> restoration -> results -> upgrades.</summary>
+    [DefaultExecutionOrder(-10)]
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -28,6 +30,7 @@ namespace EcoWash
         public GrimeSurface Surface { get; private set; }
         public JobResult LastResult { get; private set; }
         public JobOptions PendingOptions { get; } = new JobOptions();
+        public bool MouseModeActive { get; private set; }
 
         GameObject _machine;
         ScaffoldBuilder _scaffold;
@@ -50,13 +53,20 @@ namespace EcoWash
 
         void Update()
         {
-            if (State == GameState.Washing)
+            if (State != GameState.Washing) return;
+
+            if (Input.GetKeyDown(KeyCode.F) && CanCertify)
             {
-                if (Input.GetKeyDown(KeyCode.F) && CanCertify) Certify();
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) ui.TogglePause();
-                // clicking back into the game view re-captures the mouse
-                if (Cursor.lockState != CursorLockMode.Locked && !ui.OverlayOpen && Input.GetMouseButtonDown(0)) LockCursor(true);
+                Certify();
+                return;
             }
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) ui.TogglePause();
+            if (!ui.OverlayOpen && Application.isFocused) UpdateGameplayCursor();
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) MouseModeActive = false;
         }
 
         // ------------------------------------------------------------------ navigation
@@ -202,7 +212,11 @@ namespace EcoWash
 
         public bool CanCertify => Session != null && Session.cleanFraction >= Session.cleanTarget;
 
-        public void Certify() => FinishJob(true);
+        public void Certify()
+        {
+            if (CanCertify) FinishJob(true);
+        }
+
         public void Abandon() => FinishJob(false);
 
         void FinishJob(bool certified)
@@ -256,10 +270,34 @@ namespace EcoWash
             lighting.Apply(Session != null ? Session.options.shift : PendingOptions.shift);
         }
 
+        static bool MouseModeKeyHeld => Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+
+        void UpdateGameplayCursor()
+        {
+            bool wasInMouseMode = MouseModeActive;
+            // Deliver the mouse-up to the HUD before recapturing the pointer.
+            MouseModeActive = MouseModeKeyHeld || (wasInMouseMode && (Input.GetMouseButton(0) || Input.GetMouseButtonUp(0)));
+            if (MouseModeActive)
+            {
+                if (Cursor.lockState != CursorLockMode.None || !Cursor.visible) SetCursorLocked(false);
+            }
+            else if (wasInMouseMode || (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0)))
+            {
+                SetCursorLocked(true);
+            }
+        }
+
         public void LockCursor(bool locked)
+        {
+            MouseModeActive = locked && MouseModeKeyHeld;
+            SetCursorLocked(locked && !MouseModeActive);
+        }
+
+        static void SetCursorLocked(bool locked)
         {
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !locked;
+            if (locked && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         }
 
         // ------------------------------------------------------------------ upgrades
