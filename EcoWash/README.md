@@ -37,7 +37,7 @@ red when it's too far. Contact tools like the Rust Converter (2.6 m) and Vine Cu
 | **Dwarf Gekko**, compact drone (~1.3 m) | Dust & dirt | Air Blower |
 | **Gekko**, bipedal scout (~4.3 m) | Vine overgrowth | Thermal Vine Cutter |
 | **Metal Gear REX**, heavy bipedal mech (~11 m) | Rust / corrosion | Rust Converter |
-| **Metal Gear EXCELSUS**, wide multi-legged mech (~9 m tall, 31 m wide) | Caked mud | Foam Lance |
+| **Metal Gear EXCELSUS**, wide multi-legged mech (~9 m tall, 30 m wide) | Caked mud | Foam Lance |
 
 The Pressure Washer works on everything but uses a lot of water. The eco score compares
 your fresh-water use against a "conventional" pressure-wash estimate for that exact machine.

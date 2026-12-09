@@ -31,6 +31,7 @@ namespace EcoWash
 
         void Awake()
         {
+            // Aiming down at a nearby panel can hit the technician's capsule first.
             _sprayLayers = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Player");
         }
 
